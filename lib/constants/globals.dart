@@ -16,7 +16,23 @@ class Globals {
   static const String dumbbellLightSprite = "dumbbell_light.png";
   static const String dumbbellHeavySprite = "dumbbell_heavy.png";
   static const String dumbbellMediumSprite = "dumbbell_medium.png";
-  static const String playerHelix = "player/helix_full_sheet.png";
+
+  // Per-direction "athletic" character sprite sheets, one set per player
+  // state. Each sheet is at "<prefix><direction>.png" (e.g. "player/idle/
+  // athletic/athletic_idle_north.png") and is a 5x5 grid with
+  // playerSpriteSheetFrameCount populated frames, read in raster order via
+  // SpriteSheet.getSpriteById. See Player2Component's
+  // direction-to-filename-suffix mapping.
+  static const String playerIdleSpritePrefix =
+      "player/idle/athletic/athletic_idle_";
+  static const String playerWalkSpritePrefix =
+      "player/walk/athletic/athletic_walk_";
+  static const String playerRunSpritePrefix =
+      "player/run/athletic/athletic_run_";
+
+  static const int playerSpriteSheetColumns = 5;
+  static const int playerSpriteSheetRows = 5;
+  static const int playerSpriteSheetFrameCount = 23;
 
   // Image Code
   static const String virusLowSprite = "viruses/virus_low/virus_low_";

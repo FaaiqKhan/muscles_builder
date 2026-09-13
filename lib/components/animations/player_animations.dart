@@ -1,199 +1,87 @@
 import 'package:flame/components.dart';
 import 'package:flame/sprite.dart';
 import 'package:muscles_builder/components/player_component.dart';
+import 'package:muscles_builder/constants/globals.dart';
 
 class PlayerAnimations {
-  late final SpriteAnimation idleUp;
-  late final SpriteAnimation idleUpRight;
-  late final SpriteAnimation idleRight;
-  late final SpriteAnimation idleDownRight;
-  late final SpriteAnimation idleDown;
-  late final SpriteAnimation idleDownLeft;
-  late final SpriteAnimation idleLeft;
-  late final SpriteAnimation idleUpLeft;
-  late final SpriteAnimation up;
-  late final SpriteAnimation upRight;
-  late final SpriteAnimation right;
-  late final SpriteAnimation downRight;
-  late final SpriteAnimation down;
-  late final SpriteAnimation downLeft;
-  late final SpriteAnimation left;
-  late final SpriteAnimation upLeft;
+  static const double _idleStepTime = 0.1;
+  static const double _walkStepTime = 0.12;
+  static const double _runStepTime = 0.05;
+
+  /// Joystick magnitude (0-1) at or above which the player switches from
+  /// its walk animation to its run animation.
+  static const double _runSpeedThreshold = 0.6;
+
+  final Map<Direction, SpriteAnimation> _idle;
+  final Map<Direction, SpriteAnimation> _walk;
+  final Map<Direction, SpriteAnimation> _run;
 
   Direction currentPlayerDirection = Direction.down;
 
   bool isPlayerInIdleState = true;
 
-  PlayerAnimations(SpriteSheet sheet, int frameCount) {
-    const stepTime = 0.1;
+  PlayerAnimations({
+    required Map<Direction, SpriteSheet> idleSheets,
+    required Map<Direction, SpriteSheet> walkSheets,
+    required Map<Direction, SpriteSheet> runSheets,
+  })  : _idle = idleSheets.map(
+          (direction, sheet) => MapEntry(direction, _raster(sheet, _idleStepTime)),
+        ),
+        _walk = walkSheets.map(
+          (direction, sheet) => MapEntry(direction, _raster(sheet, _walkStepTime)),
+        ),
+        _run = runSheets.map(
+          (direction, sheet) => MapEntry(direction, _raster(sheet, _runStepTime)),
+        );
 
-    idleDownLeft = sheet.createAnimation(
-      row: 0,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
+  /// Reads every populated frame of [sheet] in raster order (top-left to
+  /// bottom-right) into a looping animation.
+  static SpriteAnimation _raster(SpriteSheet sheet, double stepTime) {
+    final frames = List<Sprite>.generate(
+      Globals.playerSpriteSheetFrameCount,
+      sheet.getSpriteById,
     );
-    idleDown = sheet.createAnimation(
-      row: 1,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    idleDownRight = sheet.createAnimation(
-      row: 2,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    idleRight = sheet.createAnimation(
-      row: 3,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    idleUpRight = sheet.createAnimation(
-      row: 4,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    idleUp = sheet.createAnimation(
-      row: 5,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    idleUpLeft = sheet.createAnimation(
-      row: 6,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    idleLeft = sheet.createAnimation(
-      row: 7,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    downLeft = sheet.createAnimation(
-      row: 8,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    down = sheet.createAnimation(
-      row: 9,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    downRight = sheet.createAnimation(
-      row: 10,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    right = sheet.createAnimation(
-      row: 11,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    upRight = sheet.createAnimation(
-      row: 12,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    up = sheet.createAnimation(
-      row: 13,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    upLeft = sheet.createAnimation(
-      row: 14,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
-    left = sheet.createAnimation(
-      row: 15,
-      stepTime: stepTime,
-      from: 0,
-      to: frameCount - 1,
-    );
+    return SpriteAnimation.spriteList(frames, stepTime: stepTime);
   }
 
-  SpriteAnimation updateDirection(JoystickDirection direction) {
+  SpriteAnimation updateDirection(
+    JoystickDirection joystickDirection, {
+    required double speed,
+  }) {
+    if (joystickDirection == JoystickDirection.idle) {
+      isPlayerInIdleState = true;
+      return idleAnimation(currentPlayerDirection);
+    }
+
     isPlayerInIdleState = false;
-    switch (direction) {
+    currentPlayerDirection = _toDirection(joystickDirection);
+
+    final animationsForSpeed = speed >= _runSpeedThreshold ? _run : _walk;
+    return animationsForSpeed[currentPlayerDirection]!;
+  }
+
+  SpriteAnimation idleAnimation(Direction direction) => _idle[direction]!;
+
+  Direction _toDirection(JoystickDirection joystickDirection) {
+    switch (joystickDirection) {
       case JoystickDirection.up:
-        currentPlayerDirection = Direction.up;
-        return up;
+        return Direction.up;
       case JoystickDirection.upLeft:
-        currentPlayerDirection = Direction.upLeft;
-        return upLeft;
+        return Direction.upLeft;
       case JoystickDirection.upRight:
-        currentPlayerDirection = Direction.upRight;
-        return upRight;
+        return Direction.upRight;
       case JoystickDirection.right:
-        currentPlayerDirection = Direction.right;
-        return right;
+        return Direction.right;
       case JoystickDirection.down:
-        currentPlayerDirection = Direction.down;
-        return down;
+        return Direction.down;
       case JoystickDirection.downRight:
-        currentPlayerDirection = Direction.downRight;
-        return downRight;
+        return Direction.downRight;
       case JoystickDirection.downLeft:
-        currentPlayerDirection = Direction.downLeft;
-        return downLeft;
+        return Direction.downLeft;
       case JoystickDirection.left:
-        currentPlayerDirection = Direction.left;
-        return left;
+        return Direction.left;
       case JoystickDirection.idle:
-        isPlayerInIdleState = true;
-        return idleAnimation(currentPlayerDirection);
+        return currentPlayerDirection;
     }
-  }
-
-  SpriteAnimation idleAnimation(Direction direction) {
-    switch (direction) {
-      case Direction.up:
-        return idleUp;
-      case Direction.down:
-        return idleDown;
-      case Direction.left:
-        return idleLeft;
-      case Direction.right:
-        return idleRight;
-      case Direction.upLeft:
-        return idleUpLeft;
-      case Direction.upRight:
-        return idleUpRight;
-      case Direction.downLeft:
-        return idleDownLeft;
-      case Direction.downRight:
-        return idleDownRight;
-    }
-  }
-
-  double updateAnimationSpeed(Vector2 move) {
-    final speed = move.length;
-
-    // Define the animation speed range
-    const minStep = 0.05; // very fast (running)
-    const maxStep = 0.20; // very slow (barely moving)
-
-    if (speed == 0) {
-      return 0.1; // Idle animations should be slower or fixed
-    }
-
-    // Normalize joystick speed (0 → 1)
-    final normalized = (speed / 1.0).clamp(0.0, 1.0);
-
-    // Inverse mapping: faster speed → lower stepTime
-    return maxStep - (normalized * (maxStep - minStep));
   }
 }

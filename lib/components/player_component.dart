@@ -13,6 +13,19 @@ import 'package:muscles_builder/games/muscles_builder_game.dart';
 
 enum Direction { up, down, left, right, upLeft, upRight, downLeft, downRight }
 
+// Maps each Direction to the filename suffix used by the athletic sprite
+// sheets, e.g. Direction.up -> "player/idle/athletic/athletic_idle_north.png".
+const _directionFileSuffix = {
+  Direction.up: "north",
+  Direction.upRight: "northeast",
+  Direction.right: "east",
+  Direction.downRight: "southeast",
+  Direction.down: "south",
+  Direction.downLeft: "southwest",
+  Direction.left: "west",
+  Direction.upLeft: "northwest",
+};
+
 class Player2Component extends SpriteAnimationComponent
     with HasGameReference<MusclesBuilderGame>, CollisionCallbacks {
   Player2Component()
@@ -38,18 +51,13 @@ class Player2Component extends SpriteAnimationComponent
 
   @override
   FutureOr<void> onLoad() async {
-    final image = await game.images.load(Globals.playerHelix);
-
-    final frameCount = image.width ~/ 80;
-
-    final sheet = SpriteSheet(
-      image: image,
-      srcSize: Vector2(64, 64),
+    _animations = PlayerAnimations(
+      idleSheets: await _loadDirectionSheets(Globals.playerIdleSpritePrefix),
+      walkSheets: await _loadDirectionSheets(Globals.playerWalkSpritePrefix),
+      runSheets: await _loadDirectionSheets(Globals.playerRunSpritePrefix),
     );
 
-    _animations = PlayerAnimations(sheet, frameCount);
-
-    animation = _animations.down; // starting direction
+    animation = _animations.idleAnimation(Direction.down); // starting pose
 
     position = game.size / 2; // move player at the center of the screen
 
@@ -62,6 +70,23 @@ class Player2Component extends SpriteAnimationComponent
     _bottomBounds = game.size.y - oneHalfOfSpriteHeight;
 
     add(RectangleHitbox());
+  }
+
+  /// Loads the 8 direction sheets (north, northeast, east, ...) for a
+  /// sprite path prefix such as [Globals.playerIdleSpritePrefix].
+  Future<Map<Direction, SpriteSheet>> _loadDirectionSheets(
+    String pathPrefix,
+  ) async {
+    final sheets = <Direction, SpriteSheet>{};
+    for (final entry in _directionFileSuffix.entries) {
+      final image = await game.images.load('$pathPrefix${entry.value}.png');
+      sheets[entry.key] = SpriteSheet.fromColumnsAndRows(
+        image: image,
+        columns: Globals.playerSpriteSheetColumns,
+        rows: Globals.playerSpriteSheetRows,
+      );
+    }
+    return sheets;
   }
 
   @override
@@ -77,16 +102,13 @@ class Player2Component extends SpriteAnimationComponent
 
     animation = _animations.updateDirection(
       game.joystickDirection,
+      speed: game.joystickRelativeDelta.length,
     );
 
     if (_animations.isPlayerInIdleState) {
       animationTicker?.reset();
       return;
     }
-
-    animation?.stepTime = _animations.updateAnimationSpeed(
-      game.joystickRelativeDelta,
-    );
 
     if (x >= _rightBounds) {
       x = _rightBounds;
