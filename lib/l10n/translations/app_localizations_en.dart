@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -15,7 +16,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musclesBuilderTitle => 'Muscles\nBuilder';
 
   @override
-  String get startWorkout => 'Start workout';
+  String get startWorkout => 'Start Workout';
 
   @override
   String get about => 'About';
@@ -95,4 +96,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get total => 'Total';
+
+  @override
+  String get warmupTime => 'Warmup time';
 }

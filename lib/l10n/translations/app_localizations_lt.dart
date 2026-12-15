@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -95,4 +96,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get total => 'Iš viso';
+
+  @override
+  String get warmupTime => 'Apšilimo laikas';
 }

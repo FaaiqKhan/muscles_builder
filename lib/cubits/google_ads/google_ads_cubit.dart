@@ -1,5 +1,5 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:muscles_builder/constants/globals.dart';
 import 'package:muscles_builder/cubits/google_ads/google_ads_state.dart';
@@ -12,6 +12,8 @@ class GoogleAdsCubit extends Cubit<GoogleAdsState> {
   BannerAd? _bannerAd;
 
   void loadBannerAd() async {
+    _bannerAd?.dispose();
+    _bannerAd = null;
     BannerAd(
       size: AdSize.banner,
       adUnitId: Globals.bannerAdUnitId,
@@ -21,6 +23,7 @@ class GoogleAdsCubit extends Cubit<GoogleAdsState> {
           emit(GoogleAdsLoaded(ad));
         },
         onAdFailedToLoad: (Ad ad, LoadAdError error) {
+          debugPrint('Banner ad failed to load: $error');
           ad.dispose();
           _bannerAd = null;
           emit(GoogleAdsInitial());
@@ -31,7 +34,7 @@ class GoogleAdsCubit extends Cubit<GoogleAdsState> {
   }
 
   void loadInterstitialAd(VoidCallback onAction) {
-    // Check whether 30 minutes passed from last ad or not
+    // Check whether 3 minutes passed from last ad or not
     // if passed then show the ad.
     if (googleAdsRepository.getInterstitialAdTime().isAfter(DateTime.now())) {
       onAction();
@@ -45,28 +48,39 @@ class GoogleAdsCubit extends Cubit<GoogleAdsState> {
         onAdLoaded: (InterstitialAd ad) {
           ad.fullScreenContentCallback = FullScreenContentCallback(
             onAdFailedToShowFullScreenContent: (ad, _) {
-              emit(GoogleAdsInitial());
+              _restoreBannerState();
               ad.dispose();
               onAction();
             },
             onAdDismissedFullScreenContent: (ad) {
-              // After showing ad set the time ahead of 30 minutes
-              // to show the ad in every 30 minutes.
+              // After showing ad set the time ahead of 3 minutes
+              // to show the ad in every 3 minutes.
               googleAdsRepository.updateInterstitialAdTime(
                 DateTime.now().add(
-                  const Duration(minutes: 30),
+                  const Duration(minutes: 3),
                 ),
               );
-              emit(GoogleAdsInitial());
+              _restoreBannerState();
               ad.dispose();
               onAction();
             },
           );
           ad.show();
         },
-        onAdFailedToLoad: (_) => emit(GoogleAdsInitial()),
+        onAdFailedToLoad: (error) {
+          debugPrint('Interstitial ad failed to load: $error');
+          _restoreBannerState();
+        },
       ),
-    ).catchError((_) => emit(GoogleAdsInitial()));
+    ).catchError((_) => _restoreBannerState());
+  }
+
+  // Interstitial ad flow shares this cubit's state with the banner ad, so
+  // finishing it must restore the banner state instead of resetting it,
+  // otherwise the banner disappears when returning to the home screen.
+  void _restoreBannerState() {
+    final bannerAd = _bannerAd;
+    emit(bannerAd != null ? GoogleAdsLoaded(bannerAd) : GoogleAdsInitial());
   }
 
   @override

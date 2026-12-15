@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:flame/components.dart';
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
-import 'package:flame/palette.dart';
 import 'package:flame_audio/flame_audio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:muscles_builder/components/dumbbell_component.dart';
+import 'package:muscles_builder/components/gameplay_background_component.dart';
 import 'package:muscles_builder/components/player_component.dart';
 import 'package:muscles_builder/components/protein_component.dart';
 import 'package:muscles_builder/components/vaccine_component.dart';
@@ -17,7 +17,6 @@ import 'package:muscles_builder/constants/enums.dart';
 import 'package:muscles_builder/constants/globals.dart';
 import 'package:muscles_builder/cubits/hud_game_status/hud_game_status_cubit.dart';
 import 'package:muscles_builder/domain/repositories/game_settings_repository.dart';
-import 'package:muscles_builder/extensions/muscles_builder_theme_context.dart';
 import 'package:muscles_builder/screens/game_over_screen.dart';
 import 'package:muscles_builder/screens/game_pause_screen.dart';
 import 'package:muscles_builder/theme/muscles_builder_theme.dart';
@@ -127,6 +126,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 36,
             velocity: moveSprite(Globals.virusSpeedLow),
             startPosition: Vector2(
               size.x / 4,
@@ -145,6 +145,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 40,
             velocity: moveSprite(Globals.virusSpeedMedium),
             startPosition: Vector2(
               size.x / 3,
@@ -165,6 +166,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 40,
             velocity: moveSprite(Globals.virusSpeedMedium),
             startPosition: Vector2(
               size.x / 4,
@@ -183,6 +185,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 42,
             velocity: moveSprite(Globals.virusSpeedHigh),
             startPosition: Vector2(
               size.x / 3,
@@ -203,6 +206,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 40,
             velocity: moveSprite(Globals.virusSpeedMedium),
             startPosition: Vector2(
               size.x / 4,
@@ -221,6 +225,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 42,
             velocity: moveSprite(Globals.virusSpeedHigh),
             startPosition: Vector2(
               size.x / 3,
@@ -239,6 +244,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
         virusComponents.add(
           VirusAnimatedComponent(
             screenSize: size,
+            width: 44,
             velocity: moveSprite(Globals.virusSpeedExtreme),
             startPosition: Vector2(
               size.x / 5,
@@ -293,28 +299,42 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
     final JoystickPosition position =
         gameSettingsRepository.getGameJoystickPosition();
 
+    const double joystickRadius = 56;
+    const double joystickEdgeInset = 24;
+    const double joystickBottomInset = 28;
+
     _joystick = JoystickComponent(
       knob: CircleComponent(
-        radius: 30,
-        paint: BasicPalette.red.withAlpha(200).paint(),
+        radius: 24,
+        paint: Paint()..color = Colors.white.withValues(alpha: 0.92),
       ),
       background: CircleComponent(
-        radius: 80,
-        paint: BasicPalette.gray.withAlpha(100).paint(),
+        radius: joystickRadius,
+        paint: Paint()..color = Colors.white.withValues(alpha: 0.18),
+        children: [
+          CircleComponent(
+            radius: joystickRadius,
+            paint: Paint()
+              ..color = Colors.white.withValues(alpha: 0.35)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2,
+          ),
+        ],
       ),
     );
 
+    final joystickY = size.y - joystickBottomInset - joystickRadius;
     switch (position) {
       case JoystickPosition.left:
         _joystick.position = Vector2(
-          size.x * 0.25,
-          size.y - (size.y * 0.12),
+          joystickEdgeInset + joystickRadius,
+          joystickY,
         );
         break;
       case JoystickPosition.right:
         _joystick.position = Vector2(
-          size.x - size.x * 0.25,
-          size.y - size.y * 0.12,
+          size.x - joystickEdgeInset - joystickRadius,
+          joystickY,
         );
         break;
     }
@@ -323,6 +343,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
 
     addAll(
       [
+        GameplayBackgroundComponent(),
         _joystick,
         _player,
         ...virus,
@@ -381,7 +402,7 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
 
   @override
   Color backgroundColor() {
-    return buildContext?.musclesBuilderTheme.background ?? Colors.white;
+    return GameplayBackgroundComponent.baseColor;
   }
 
   void reset() {
@@ -402,10 +423,8 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
       FlameAudio.audioCache.clearAll();
     }
     reset();
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
+    // Fallback for exits that don't go through exitGame() (e.g. system back).
+    _restoreSystemUI();
     super.onRemove();
   }
 
@@ -418,7 +437,18 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
   void exitGame() {
     reset();
     detach();
-    overlays.remove(GameOverScreen.id);
+    overlays.clear();
+    // Restore the system UI chrome now instead of waiting for onRemove(),
+    // which only fires once the pop transition finishes and otherwise makes
+    // the status/nav bars snap back in right as the home screen appears.
+    _restoreSystemUI();
+  }
+
+  void _restoreSystemUI() {
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: SystemUiOverlay.values,
+    );
   }
 
   void pauseGame() {
@@ -426,11 +456,14 @@ class MusclesBuilderGame extends FlameGame with HasCollisionDetection {
     overlays.add(GamePauseScreen.id);
   }
 
-  void showVaccineTimerBarComponent(double vaccineTime, Vector2 position) {
+  void showVaccineTimerBarComponent(
+    double vaccineTime,
+    PositionComponent target,
+  ) {
     add(
       VaccineTimerBarComponent(
-        size: Vector2(size.x - 60, 10),
-        position: position,
+        size: Vector2(56, 6),
+        target: target,
         totalTime: vaccineTime,
         gameTheme: gameTheme,
       ),

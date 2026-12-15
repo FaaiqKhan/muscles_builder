@@ -2,7 +2,7 @@
   "@@locale": "en",
   "warmingUp": "Warming up...",
   "musclesBuilderTitle": "Muscles\nBuilder",
-  "startWorkout": "Start workout",
+  "startWorkout": "Start Workout",
   "about": "About",
   "appVersion": "App version {version}",
   "@appVersion": {
@@ -45,5 +45,6 @@
   "joystickPosition": "Joystick position",
   "timeTitle": "TIME: ",
   "warmupTitle": "WARMUP: ",
-  "total": "Total"
+  "total": "Total",
+  "warmupTime": "Warmup time"
 }

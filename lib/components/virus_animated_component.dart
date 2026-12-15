@@ -9,12 +9,12 @@ class VirusAnimatedComponent extends SpriteAnimationComponent
     with CollisionCallbacks {
   VirusAnimatedComponent({
     required this.screenSize,
-    required Vector2 velocity,
+    required this._velocity,
     required List<Image> sprite,
     required Vector2 startPosition,
-  })  : _velocity = velocity,
-        super(
-          size: Vector2(60, 61),
+    double width = 60,
+  })  : super(
+          size: Vector2(width, width * 61 / 60),
           anchor: Anchor.center,
           position: startPosition,
           animation: SpriteAnimation(

@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:muscles_builder/constants/spacings.dart';
 import 'package:muscles_builder/cubits/settings/settings_cubit.dart';
 import 'package:muscles_builder/extensions/muscles_builder_theme_context.dart';
 import 'package:muscles_builder/l10n/translations/app_localizations.dart';
@@ -9,6 +8,7 @@ import 'package:muscles_builder/widgets/exercise_time_widget.dart';
 import 'package:muscles_builder/widgets/game_difficulty_level.dart';
 import 'package:muscles_builder/widgets/game_sound_widget.dart';
 import 'package:muscles_builder/widgets/joystick_position_widget.dart';
+import 'package:muscles_builder/widgets/warmup_time_widget.dart';
 
 // TODO: Open settings screen
 /// Settings screen should include the following settings
@@ -25,11 +25,17 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: context.musclesBuilderTheme.background,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(
+            Icons.chevron_left,
+            color: context.musclesBuilderTheme.primaryText,
+          ),
+        ),
         title: Text(
           AppLocalizations.of(context).settings,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: context.musclesBuilderTheme.primaryText,
-              ),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(color: context.musclesBuilderTheme.primaryText),
         ),
         iconTheme: IconThemeData(
           color: context.musclesBuilderTheme.primaryText,
@@ -37,26 +43,42 @@ class SettingsScreen extends StatelessWidget {
       ),
       backgroundColor: context.musclesBuilderTheme.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Spacings.contentSpacingOf12),
-          child: Column(
-            children: [
-              const GameSoundWidget(),
-              const GameDifficultyLevelWidget(),
-              const ExerciseTimeWidget(),
-              const JoystickPositionWidget(),
-              const AppThemeSelectionWidget(),
-              const Spacer(),
-              ElevatedButton(
-                onPressed: () => context.read<SettingsCubit>().resetSettings(),
-                child: Text(
-                  AppLocalizations.of(context).reset,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.secondary,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 36,
+              ),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const GameSoundWidget(),
+                    const SizedBox(height: 26),
+                    const GameDifficultyLevelWidget(),
+                    const SizedBox(height: 26),
+                    const ExerciseTimeWidget(),
+                    const SizedBox(height: 26),
+                    const JoystickPositionWidget(),
+                    const SizedBox(height: 26),
+                    const AppThemeSelectionWidget(),
+                    const SizedBox(height: 26),
+                    const WarmupTimeWidget(),
+                    const SizedBox(height: 26),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () =>
+                            context.read<SettingsCubit>().resetSettings(),
+                        child: Text(AppLocalizations.of(context).reset),
                       ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
