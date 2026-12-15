@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:muscles_builder/theme/muscles_builder_theme.dart';
 
 const _primaryAction = Color(0xFF246BFD);

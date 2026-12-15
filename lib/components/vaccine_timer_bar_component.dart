@@ -1,5 +1,5 @@
 import 'package:flame/components.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:muscles_builder/components/rounded_rectangle_component.dart';
 import 'package:muscles_builder/theme/muscles_builder_theme.dart';
 
