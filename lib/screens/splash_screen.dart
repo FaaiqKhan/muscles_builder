@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:muscles_builder/constants/globals.dart';
 import 'package:muscles_builder/constants/spacings.dart';
 import 'package:muscles_builder/extensions/muscles_builder_theme_context.dart';
